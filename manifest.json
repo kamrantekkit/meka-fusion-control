@@ -7,25 +7,101 @@
         { "src": "tools/probe.lua", "dst": "probe.lua" }
       ]
     },
-    "controller": {
-      "description": "Hardware controller & safety interlock node",
+    "reactor_plc": {
+      "description": "Field PLC for Fusion Reactor control, ignition coordination & auto-load throttling",
       "files": [
         { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
         { "src": "common/config.lua", "dst": "common/config.lua" },
         { "src": "common/net.lua", "dst": "common/net.lua" },
-        { "src": "controller/startup.lua", "dst": "startup.lua" },
-        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+        { "src": "controller/reactor_logic.lua", "dst": "controller/reactor_logic.lua" },
+        { "src": "controller/reactor_hw.lua", "dst": "controller/reactor_hw.lua" },
+        { "src": "controller/reactor_plc.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "probe.lua" }
       ]
     },
-    "monitor": {
-      "description": "Central C2 / telemetry touchscreen monitor node",
+    "laser_plc": {
+      "description": "Dedicated field PLC for the final Laser Amplifier (400 MFE READY + FIRE pulse)",
       "files": [
         { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "controller/laser_hw.lua", "dst": "controller/laser_hw.lua" },
+        { "src": "controller/laser_plc.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "probe.lua" }
+      ]
+    },
+    "laser_cubes_plc": {
+      "description": "Dedicated field PLC for Energy Cubes feeding the 9 Laser Emitters (PREP flow)",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "controller/laser_cubes_hw.lua", "dst": "controller/laser_cubes_hw.lua" },
+        { "src": "controller/laser_cubes_plc.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "probe.lua" }
+      ]
+    },
+    "facility_rtu": {
+      "description": "Field RTU for Boiler, Turbine, Induction Matrix, Chemical Tanks, Separators & SNAs",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "controller/facility_hw.lua", "dst": "controller/facility_hw.lua" },
+        { "src": "controller/facility_rtu.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "probe.lua" }
+      ]
+    },
+    "ui_reactor": {
+      "description": "Control Center Console 1 (2x2 monitor): Reactor Management, PREP & START",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
         { "src": "common/config.lua", "dst": "common/config.lua" },
         { "src": "common/net.lua", "dst": "common/net.lua" },
         { "src": "common/ui_util.lua", "dst": "common/ui_util.lua" },
-        { "src": "monitor/startup.lua", "dst": "startup.lua" },
-        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+        { "src": "monitor/hmi_base.lua", "dst": "monitor/hmi_base.lua" },
+        { "src": "monitor/ui_reactor.lua", "dst": "startup.lua" }
+      ]
+    },
+    "ui_power": {
+      "description": "Control Center Console 2 (3x1 horiz monitor): Boiler -> Turbine -> Induction Matrix",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "common/ui_util.lua", "dst": "common/ui_util.lua" },
+        { "src": "monitor/hmi_base.lua", "dst": "monitor/hmi_base.lua" },
+        { "src": "monitor/ui_power.lua", "dst": "startup.lua" }
+      ]
+    },
+    "ui_fuel": {
+      "description": "Control Center Console 3 (3x1 horiz monitor): Deuterium & Tritium Production/Storage",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "common/ui_util.lua", "dst": "common/ui_util.lua" },
+        { "src": "monitor/hmi_base.lua", "dst": "monitor/hmi_base.lua" },
+        { "src": "monitor/ui_fuel.lua", "dst": "startup.lua" }
+      ]
+    },
+    "ui_overview": {
+      "description": "Control Center Console 4 (2x2 monitor): Facility Overview, Annunciator & Master E-STOP",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/fmt.lua", "dst": "common/fmt.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "common/ui_util.lua", "dst": "common/ui_util.lua" },
+        { "src": "monitor/hmi_base.lua", "dst": "monitor/hmi_base.lua" },
+        { "src": "monitor/ui_overview.lua", "dst": "startup.lua" }
       ]
     }
   }
