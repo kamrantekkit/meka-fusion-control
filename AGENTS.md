@@ -1,8 +1,6 @@
 # AGENTS.md — CC: Tweaked (MC 1.21) Project Guide for AI Assistants
 
-> **Template Instructions:** Replace `{{PROJECT_NAME}}`, `{{MOD_STACK}}`, and `{{REPO}}` when starting a new project from this template.
-
-This repository is a multi-computer **{{PROJECT_NAME}}** system built for **Minecraft 1.21** using **CC: Tweaked** and **{{MOD_STACK}}**.
+This repository is a multi-computer **Mekanism Fusion Reactor SCADA (`meka-fusion-control`)** system built for **Minecraft 1.21** using **CC: Tweaked**, **Mekanism**, and **Mekanism Generators**.
 
 ---
 
@@ -14,19 +12,20 @@ This repository is a multi-computer **{{PROJECT_NAME}}** system built for **Mine
 - **1.21 Mod Notes:**
   - Use CC: Tweaked's native **`redstone_relay`** for networked redstone I/O (Advanced Peripherals removed `redstoneIntegrator` in `1.21.1-0.7.50b`).
   - Advanced Peripherals 1.21+ peripheral types use **`snake_case`** (`player_detector`, `chat_box`, `block_reader`, `inventory_manager`).
+  - Mekanism reports energy in **Joules** (`1 FE = 2.5 J` by default); format display values cleanly as FE / kFE / MFE / GFE / TFE.
 
 ---
 
 ## 2. Repository Layout
 ```text
-{{PROJECT_NAME}}/
+meka-fusion-control/
 ├── AGENTS.md           # Project rules & current status for AI assistants
 ├── README.md           # Quick-start & GitHub install instructions
 ├── manifest.json       # Role-to-file mapping consumed by tools/install.lua
 ├── .luarc.json         # LuaLS config (Lua 5.2 + CC: Tweaked globals)
-├── common/             # Shared pure libraries (protocol, config, net, ui_util)
-├── controller/         # Hardware control / safety interlock node(s)
-├── monitor/            # Central C2 / telemetry touchscreen monitor node
+├── common/             # Shared pure libraries (protocol, config, net, ui_util, fmt)
+├── controller/         # Field PLC / RTU nodes (reactor_plc, facility_rtu)
+├── monitor/            # 4 Control Center HMI consoles (reactor, power, fuel, overview)
 ├── sim/                # CraftOS-PC local simulator, mock peripherals & unit tests
 ├── tools/              # GitHub installer (install.lua), Stage 0 probe (probe.lua), test.ps1
 └── docs/
@@ -65,5 +64,9 @@ This repository is a multi-computer **{{PROJECT_NAME}}** system built for **Mine
 ---
 
 ## 5. Current Project Status
-See `docs/PLAN.md` and `docs/CONTEXT.md`. Currently at **Stage 0 (Template Ready)**:
-- Update `DEFAULT_REPO` / `DEFAULT_BRANCH` in `tools/install.lua`, `PROTOCOL` in `common/protocol.lua`, and run `tools/probe.lua` in-game to capture your mod peripheral methods.
+See `docs/PLAN.md` and `docs/CONTEXT.md`. Currently at **Stages 0–3 Complete / Ready for In-Game Deployment (or Stage 4 Optional Upgrades)**:
+- Stage 0 complete: In-game Mekanism 1.21 APIs captured (`tools/probe_dump.json`), documented in `docs/mods/mekanism-1.21.md`, and mirrored in `sim/mock_mekanism.lua`.
+- Stage 1 complete: `common/protocol.lua` (`mek_fusion_v1`) and `common/fmt.lua`.
+- Stage 2 complete: `controller/reactor_logic.lua`, `controller/reactor_hw.lua`, `controller/reactor_plc.lua`, `controller/laser_hw.lua`, `controller/laser_plc.lua`, `controller/laser_cubes_hw.lua`, `controller/laser_cubes_plc.lua`, `controller/facility_hw.lua`, and `controller/facility_rtu.lua`.
+- Stage 3 complete: `monitor/hmi_base.lua` + all 4 Control Center HMIs (`ui_reactor` & `ui_overview` for `2x2`, `ui_power` & `ui_fuel` for `3x1` horizontal) + all 9 roles in `manifest.json`, verified in CraftOS-PC (120 assertions passing).
+- Next step: Deploy in-game via `tools/install.lua <role>` (8 computers total: `reactor_plc`, `laser_plc`, `laser_cubes_plc`, `facility_rtu`, `ui_reactor`, `ui_power`, `ui_fuel`, `ui_overview`), or add Stage 4 optional upgrades (`chat_box` alerts, Pocket remote, physical alarm sirens).
