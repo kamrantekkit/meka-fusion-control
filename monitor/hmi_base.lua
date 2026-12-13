@@ -75,12 +75,36 @@ function M.newState(timeoutMs)
         laser_cubes = nil,
         power = nil,
         fuel = nil,
+        powerNodes = {},
+        fuelNodes = {},
         watchdog = Net.Watchdog.new(timeoutMs or 5000),
         toast = "",
         toastTs = 0,
         toastOk = true,
         confirmEstopUntil = 0,
     }
+end
+
+local function refreshMergedRTUs(state, nowMs)
+    local livePower = {}
+    local anyPower = false
+    for id, data in pairs(state.powerNodes) do
+        if state.watchdog:isAlive("power:" .. id, nowMs) then
+            livePower[id] = data
+            anyPower = true
+        end
+    end
+    state.power = anyPower and Protocol.mergePower(livePower) or nil
+
+    local liveFuel = {}
+    local anyFuel = false
+    for id, data in pairs(state.fuelNodes) do
+        if state.watchdog:isAlive("fuel:" .. id, nowMs) then
+            liveFuel[id] = data
+            anyFuel = true
+        end
+    end
+    state.fuel = anyFuel and Protocol.mergeFuel(liveFuel) or nil
 end
 
 local function findMonitor(preferredSide)
@@ -137,10 +161,12 @@ function M.run(view)
             w, h = nw, nh
             win.reposition(1, 1, w, h)
         end
+        local nowMs = os.epoch("utc")
+        refreshMergedRTUs(state, nowMs)
         hitboxes:clear()
         win.setVisible(false)
         UI.fillRect(win, 1, 1, w, h, UI.PALETTE.bg, " ", UI.PALETTE.text)
-        view.render(win, state, hitboxes, os.epoch("utc"))
+        view.render(win, state, hitboxes, nowMs)
         win.setVisible(true)
         dirty = false
     end
@@ -168,11 +194,15 @@ function M.run(view)
                         state.watchdog:touch(sub)
                         dirty = true
                     elseif sub == Protocol.SUBSYSTEM.POWER then
-                        state.power = pkt.data.metrics
+                        local nid = tostring(pkt.data.nodeId or senderId)
+                        state.powerNodes[nid] = pkt.data.metrics
+                        state.watchdog:touch("power:" .. nid)
                         state.watchdog:touch(sub)
                         dirty = true
                     elseif sub == Protocol.SUBSYSTEM.FUEL then
-                        state.fuel = pkt.data.metrics
+                        local nid = tostring(pkt.data.nodeId or senderId)
+                        state.fuelNodes[nid] = pkt.data.metrics
+                        state.watchdog:touch("fuel:" .. nid)
                         state.watchdog:touch(sub)
                         dirty = true
                     end

@@ -250,4 +250,119 @@ function M.validateCmd(pkt)
     return true, nil
 end
 
+--- Merge POWER telemetry tables from multiple live facility_rtu nodes into one view.
+function M.mergePower(nodesById)
+    if type(nodesById) ~= "table" then return nil end
+    local hasAny = false
+    local out = {
+        boiler = {
+            connected = false, formed = false, temp = 0, boilRate = 0,
+            maxBoilRate = 0, boilCapacity = 0, waterAmount = 0, waterCap = 0,
+            waterPct = 0, steamAmount = 0, steamCap = 0, steamPct = 0,
+        },
+        turbine = {
+            connected = false, count = 0, formed = false,
+            productionJ = 0, maxProductionJ = 0, flowRate = 0, maxFlowRate = 0,
+            steamAmount = 0, steamCap = 0, steamPct = 0,
+            energyJ = 0, maxEnergyJ = 0, energyPct = 0, dumpMode = M.DUMP_MODE.IDLE,
+        },
+        matrix = {
+            connected = false, formed = false, energyJ = 0, maxEnergyJ = 0,
+            filledPct = 0, lastInputJ = 0, lastOutputJ = 0, netJ = 0, transferCapJ = 0,
+        },
+    }
+
+    local gotDumpMode = false
+    for _, p in pairs(nodesById) do
+        if type(p) == "table" then
+            hasAny = true
+            if p.boiler and p.boiler.connected then
+                if (not out.boiler.connected) or (p.boiler.formed and not out.boiler.formed) then
+                    out.boiler = p.boiler
+                end
+            end
+            if p.matrix and p.matrix.connected then
+                if (not out.matrix.connected) or (p.matrix.formed and not out.matrix.formed) then
+                    out.matrix = p.matrix
+                end
+            end
+            if p.turbine and (p.turbine.count or 0) > 0 then
+                local t = p.turbine
+                out.turbine.connected = true
+                out.turbine.count = out.turbine.count + (t.count or 0)
+                if t.formed then out.turbine.formed = true end
+                out.turbine.productionJ = out.turbine.productionJ + (t.productionJ or 0)
+                out.turbine.maxProductionJ = out.turbine.maxProductionJ + (t.maxProductionJ or 0)
+                out.turbine.flowRate = out.turbine.flowRate + (t.flowRate or 0)
+                out.turbine.maxFlowRate = out.turbine.maxFlowRate + (t.maxFlowRate or 0)
+                out.turbine.steamAmount = out.turbine.steamAmount + (t.steamAmount or 0)
+                out.turbine.steamCap = out.turbine.steamCap + (t.steamCap or 0)
+                out.turbine.energyJ = out.turbine.energyJ + (t.energyJ or 0)
+                out.turbine.maxEnergyJ = out.turbine.maxEnergyJ + (t.maxEnergyJ or 0)
+                if not gotDumpMode and t.dumpMode then
+                    out.turbine.dumpMode = t.dumpMode
+                    gotDumpMode = true
+                end
+            end
+        end
+    end
+
+    if not hasAny then return nil end
+    if out.turbine.steamCap > 0 then
+        out.turbine.steamPct = out.turbine.steamAmount / out.turbine.steamCap
+    end
+    if out.turbine.maxEnergyJ > 0 then
+        out.turbine.energyPct = out.turbine.energyJ / out.turbine.maxEnergyJ
+    end
+    return out
+end
+
+--- Merge FUEL telemetry tables from multiple live facility_rtu nodes into one view.
+function M.mergeFuel(nodesById)
+    if type(nodesById) ~= "table" then return nil end
+    local hasAny = false
+    local out = {
+        deuteriumAmount = 0, deuteriumCap = 0, deuteriumPct = nil, deuteriumTanks = 0,
+        tritiumAmount = 0, tritiumCap = 0, tritiumPct = nil, tritiumTanks = 0,
+        dtFuelAmount = 0, dtFuelCap = 0, dtFuelPct = nil, dtTanks = 0,
+        separators = { count = 0, active = 0, heavyWaterAmount = 0, energyUsageJ = 0 },
+        snas = { count = 0, sunlit = 0, productionRate = 0, peakProductionRate = 0, lithiumAmount = 0 },
+    }
+
+    for _, f in pairs(nodesById) do
+        if type(f) == "table" then
+            hasAny = true
+            out.deuteriumAmount = out.deuteriumAmount + (f.deuteriumAmount or 0)
+            out.deuteriumCap = out.deuteriumCap + (f.deuteriumCap or 0)
+            out.deuteriumTanks = out.deuteriumTanks + (f.deuteriumTanks or 0)
+            out.tritiumAmount = out.tritiumAmount + (f.tritiumAmount or 0)
+            out.tritiumCap = out.tritiumCap + (f.tritiumCap or 0)
+            out.tritiumTanks = out.tritiumTanks + (f.tritiumTanks or 0)
+            out.dtFuelAmount = out.dtFuelAmount + (f.dtFuelAmount or 0)
+            out.dtFuelCap = out.dtFuelCap + (f.dtFuelCap or 0)
+            out.dtTanks = out.dtTanks + (f.dtTanks or 0)
+
+            if f.separators then
+                out.separators.count = out.separators.count + (f.separators.count or 0)
+                out.separators.active = out.separators.active + (f.separators.active or 0)
+                out.separators.heavyWaterAmount = out.separators.heavyWaterAmount + (f.separators.heavyWaterAmount or 0)
+                out.separators.energyUsageJ = out.separators.energyUsageJ + (f.separators.energyUsageJ or 0)
+            end
+            if f.snas then
+                out.snas.count = out.snas.count + (f.snas.count or 0)
+                out.snas.sunlit = out.snas.sunlit + (f.snas.sunlit or 0)
+                out.snas.productionRate = out.snas.productionRate + (f.snas.productionRate or 0)
+                out.snas.peakProductionRate = out.snas.peakProductionRate + (f.snas.peakProductionRate or 0)
+                out.snas.lithiumAmount = out.snas.lithiumAmount + (f.snas.lithiumAmount or 0)
+            end
+        end
+    end
+
+    if not hasAny then return nil end
+    if out.deuteriumCap > 0 then out.deuteriumPct = out.deuteriumAmount / out.deuteriumCap end
+    if out.tritiumCap > 0 then out.tritiumPct = out.tritiumAmount / out.tritiumCap end
+    if out.dtFuelCap > 0 then out.dtFuelPct = out.dtFuelAmount / out.dtFuelCap end
+    return out
+end
+
 return M

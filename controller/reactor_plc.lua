@@ -45,11 +45,24 @@ hw:applySafeState(true) -- Hold laser safely on boot without extinguishing an al
 
 local logic = ReactorLogic.new(cfg.logic)
 local rtuWatchdog = Net.Watchdog.new(cfg.rtuTimeoutMs)
-local latestPower = nil
-local latestFuel = nil
+local powerNodes = {}
+local fuelNodes = {}
 local latestLaser = nil
 local lastMetrics = nil
 local wasFiringRemoteLaser = false
+
+local function getLiveMerged(nodeMap, prefix, mergeFn, nowMs)
+    local live = {}
+    local any = false
+    for id, data in pairs(nodeMap) do
+        if rtuWatchdog:isAlive(prefix .. id, nowMs) then
+            live[id] = data
+            any = true
+        end
+    end
+    if not any then return nil end
+    return mergeFn(live)
+end
 
 local function renderConsole(metrics, status)
     term.setBackgroundColor(colors.black)
@@ -114,8 +127,11 @@ local function handleCommand(senderId, pkt)
     end
 
     local ok, msg = false, "Unhandled command"
+    local nowMs = os.epoch("utc")
+    local mergedPower = getLiveMerged(powerNodes, "power:", Protocol.mergePower, nowMs)
+    local mergedFuel = getLiveMerged(fuelNodes, "fuel:", Protocol.mergeFuel, nowMs)
     if d.cmd == Protocol.CMD.IGNITE then
-        ok, msg = logic:requestIgnite(lastMetrics, latestFuel, os.epoch("utc"))
+        ok, msg = logic:requestIgnite(lastMetrics, mergedFuel, nowMs)
     elseif d.cmd == Protocol.CMD.SHUTDOWN then
         ok, msg = logic:requestShutdown()
     elseif d.cmd == Protocol.CMD.EMERGENCY_STOP then
@@ -129,7 +145,7 @@ local function handleCommand(senderId, pkt)
         ok, msg = logic:setAutoThresholds(d.args)
     elseif d.cmd == Protocol.CMD.REQUEST_STATUS then
         if lastMetrics then
-            local _, status = logic:step(lastMetrics, latestPower, latestFuel, os.epoch("utc"))
+            local _, status = logic:step(lastMetrics, mergedPower, mergedFuel, nowMs)
             publishTelemetry(lastMetrics, status)
         end
         ok, msg = true, "Status published"
@@ -143,8 +159,8 @@ end
 local function pollAndControlLoop()
     while true do
         local nowMs = os.epoch("utc")
-        local powerData = rtuWatchdog:isAlive(Protocol.SUBSYSTEM.POWER, nowMs) and latestPower or nil
-        local fuelData = rtuWatchdog:isAlive(Protocol.SUBSYSTEM.FUEL, nowMs) and latestFuel or nil
+        local powerData = getLiveMerged(powerNodes, "power:", Protocol.mergePower, nowMs)
+        local fuelData = getLiveMerged(fuelNodes, "fuel:", Protocol.mergeFuel, nowMs)
         local laserData = rtuWatchdog:isAlive(Protocol.SUBSYSTEM.LASER, nowMs) and latestLaser or nil
 
         local metrics = hw:read()
@@ -189,12 +205,13 @@ local function netListenerLoop()
                 handleCommand(senderId, pkt)
             elseif pkt.type == Protocol.MSG.TELEMETRY then
                 local sub = pkt.data.subsystem or pkt.data.groupId
+                local nid = tostring(pkt.data.nodeId or senderId)
                 if sub == Protocol.SUBSYSTEM.POWER then
-                    latestPower = pkt.data.metrics
-                    rtuWatchdog:touch(Protocol.SUBSYSTEM.POWER)
+                    powerNodes[nid] = pkt.data.metrics
+                    rtuWatchdog:touch("power:" .. nid)
                 elseif sub == Protocol.SUBSYSTEM.FUEL then
-                    latestFuel = pkt.data.metrics
-                    rtuWatchdog:touch(Protocol.SUBSYSTEM.FUEL)
+                    fuelNodes[nid] = pkt.data.metrics
+                    rtuWatchdog:touch("fuel:" .. nid)
                 elseif sub == Protocol.SUBSYSTEM.LASER then
                     latestLaser = pkt.data.metrics
                     rtuWatchdog:touch(Protocol.SUBSYSTEM.LASER)

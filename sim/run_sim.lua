@@ -509,4 +509,43 @@ assertTrue(confBtn ~= nil, "Second render within 4s must show ESTOP_CONFIRM")
 UIOverview.onAction("ESTOP_CONFIRM", {}, uiState, mockSendCmd, nowT + 500)
 assertEq(lastCmdSent.cmd, Protocol.CMD.EMERGENCY_STOP, "Confirm tap must send EMERGENCY_STOP")
 
+-- 15. Multi-RTU Aggregation (unlimited facility_rtu nodes across locations)
+local mergedFuel = Protocol.mergeFuel({
+    rtu_tanks = {
+        deuteriumAmount = 4096000, deuteriumCap = 8192000, deuteriumTanks = 1,
+        tritiumAmount = 2048000, tritiumCap = 8192000, tritiumTanks = 1,
+        separators = { count = 2, active = 2, heavyWaterAmount = 48000, energyUsageJ = 1600 },
+        snas = { count = 0, sunlit = 0, productionRate = 0, peakProductionRate = 0, lithiumAmount = 0 },
+    },
+    rtu_remote_snas = {
+        deuteriumAmount = 0, deuteriumCap = 0, deuteriumTanks = 0,
+        tritiumAmount = 4096000, tritiumCap = 8192000, tritiumTanks = 1,
+        separators = { count = 0, active = 0, heavyWaterAmount = 0, energyUsageJ = 0 },
+        snas = { count = 4, sunlit = 4, productionRate = 16, peakProductionRate = 32, lithiumAmount = 40000 },
+    },
+})
+assertEq(mergedFuel.deuteriumTanks, 1, "Merged Deuterium tanks")
+assertEq(mergedFuel.tritiumTanks, 2, "Merged Tritium tanks across 2 RTUs")
+assertEq(mergedFuel.tritiumAmount, 6144000, "Merged Tritium amount across 2 RTUs")
+assertEq(mergedFuel.tritiumPct, 6144000 / 16384000, "Merged Tritium percentage")
+assertEq(mergedFuel.separators.active, 2, "Merged active Separators from RTU 1")
+assertEq(mergedFuel.snas.sunlit, 4, "Merged sunlit SNAs from remote RTU 2")
+assertEq(mergedFuel.snas.productionRate, 16, "Merged SNA production rate from remote RTU 2")
+
+local mergedPower = Protocol.mergePower({
+    rtu_boiler_matrix = {
+        boiler = { connected = true, formed = true, temp = 500, boilRate = 100000, waterPct = 0.8, steamPct = 0.1 },
+        turbine = { connected = false, count = 0, formed = false },
+        matrix = { connected = true, formed = true, energyJ = 5e15, maxEnergyJ = 1e16, filledPct = 0.5, netJ = 2e7 },
+    },
+    rtu_turbines = {
+        boiler = { connected = false, formed = false },
+        turbine = { connected = true, count = 2, formed = true, productionJ = 8e7, maxProductionJ = 2e8, flowRate = 2e5, maxFlowRate = 2e7, steamAmount = 1e6, steamCap = 5e8, dumpMode = Protocol.DUMP_MODE.DUMPING_EXCESS },
+        matrix = { connected = false, formed = false },
+    },
+})
+assertTrue(mergedPower.boiler.formed and mergedPower.matrix.formed and mergedPower.turbine.formed, "Merged Power multiblocks")
+assertEq(mergedPower.turbine.count, 2, "Merged turbine count")
+assertEq(mergedPower.turbine.dumpMode, Protocol.DUMP_MODE.DUMPING_EXCESS, "Merged turbine dump mode")
+
 print(string.format("ALL STAGE 1 + 2 + 3 TESTS PASSED! (%d assertions)", passed))

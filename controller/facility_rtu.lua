@@ -11,7 +11,7 @@ local FacilityHW = require("controller.facility_hw")
 local CONFIG_PATH = "facility_rtu.json"
 
 local DEFAULT_CONFIG = {
-    nodeId = "facility_rtu",
+    nodeId = "facility_rtu_" .. tostring(os.getComputerID()),
     netKey = "",
     pollIntervalSec = 1.0,
     rescanIntervalSec = 15.0,
@@ -72,11 +72,19 @@ local function renderConsole()
     end
 end
 
+local function hasPowerHardware()
+    return (summary.boiler ~= nil) or (summary.matrix ~= nil) or ((summary.turbines or 0) > 0)
+end
+
+local function hasFuelHardware()
+    return ((summary.chemTanks or 0) > 0) or ((summary.separators or 0) > 0) or ((summary.snas or 0) > 0)
+end
+
 local function publishAll()
-    if cfg.enablePower and lastPower then
+    if cfg.enablePower and hasPowerHardware() and lastPower then
         Net.broadcast(Protocol.makeTelemetry(cfg.nodeId, Protocol.SUBSYSTEM.POWER, lastPower))
     end
-    if cfg.enableFuel and lastFuel then
+    if cfg.enableFuel and hasFuelHardware() and lastFuel then
         Net.broadcast(Protocol.makeTelemetry(cfg.nodeId, Protocol.SUBSYSTEM.FUEL, lastFuel))
     end
 end
@@ -93,7 +101,7 @@ local function handleCommand(senderId, pkt)
         return
     end
 
-    if d.cmd == Protocol.CMD.SET_TURBINE_DUMP_MODE and cfg.enablePower then
+    if d.cmd == Protocol.CMD.SET_TURBINE_DUMP_MODE and cfg.enablePower and (summary.turbines or 0) > 0 then
         local ok, msg = hw:setTurbineDumpMode(d.args.mode, d.args.turbineId)
         Net.send(senderId, Protocol.makeCmdAck(pkt.seq, ok, msg))
     elseif d.cmd == Protocol.CMD.REQUEST_STATUS then
