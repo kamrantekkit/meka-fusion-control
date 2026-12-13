@@ -475,7 +475,7 @@ UIReactor.render(rWin, uiState, rHb, nowT)
 assertTrue(findHitbox(rHb, "SHUTDOWN") ~= nil, "ui_reactor must show SHUTDOWN when ignited")
 assertTrue(findHitbox(rHb, "TOGGLE_MODE") ~= nil, "ui_reactor must show TOGGLE_MODE when ignited")
 
--- 12. Console 2: ui_power (3x1 horizontal = 57x10)
+-- 12. Console 2: ui_power (3x1 horizontal = 57x10) - Boiler mode & Direct Water-Cooled Reactor mode
 local pSurf = MockSurface.new(57, 10)
 local pWin = window.create(pSurf, 1, 1, 57, 10, false)
 local pHb = UI.Hitboxes.new()
@@ -484,6 +484,18 @@ local dumpBtn = findHitbox(pHb, "DUMP")
 assertTrue(dumpBtn ~= nil, "ui_power must render turbine dump mode buttons")
 UIPower.onAction(dumpBtn.action, dumpBtn.payload, uiState, mockSendCmd, nowT)
 assertEq(lastCmdSent.cmd, Protocol.CMD.SET_TURBINE_DUMP_MODE, "Dump button must send SET_TURBINE_DUMP_MODE")
+
+-- Direct water-cooled Fusion Reactor -> Turbine (no boiler)
+uiState.power.boiler.connected = false
+uiState.reactor.activeCooled = true
+uiState.reactor.waterCap = 2000000
+uiState.reactor.waterPct = 0.85
+uiState.reactor.steamCap = 2000000
+uiState.reactor.steamPct = 0.10
+pHb:clear()
+UIPower.render(pWin, uiState, pHb, nowT)
+assertTrue(findHitbox(pHb, "DUMP") ~= nil, "ui_power direct reactor-steam mode must render cleanly")
+uiState.power.boiler.connected = true
 
 -- 13. Console 3: ui_fuel (3x1 horizontal = 57x10)
 local fSurf = MockSurface.new(57, 10)

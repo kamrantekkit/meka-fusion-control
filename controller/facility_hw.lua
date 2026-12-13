@@ -132,6 +132,7 @@ function M.new(cfg, periphApi)
                 maxProductionJ = 0,
                 flowRate = 0,
                 maxFlowRate = 0,
+                lastSteamInputRate = 0,
                 steamAmount = 0,
                 steamCap = 0,
                 steamPct = 0,
@@ -185,6 +186,7 @@ function M.new(cfg, periphApi)
                 out.turbine.maxProductionJ = out.turbine.maxProductionJ + safeNum(safeCall(t, "getMaxProduction"), 0)
                 out.turbine.flowRate = out.turbine.flowRate + safeNum(safeCall(t, "getFlowRate"), 0)
                 out.turbine.maxFlowRate = out.turbine.maxFlowRate + safeNum(safeCall(t, "getMaxFlowRate"), 0)
+                out.turbine.lastSteamInputRate = out.turbine.lastSteamInputRate + safeNum(safeCall(t, "getLastSteamInputRate"), 0)
                 out.turbine.steamAmount = out.turbine.steamAmount + chemInfo(safeCall(t, "getSteam"))
                 out.turbine.steamCap = out.turbine.steamCap + safeNum(safeCall(t, "getSteamCapacity"), 0)
                 out.turbine.energyJ = out.turbine.energyJ + safeNum(safeCall(t, "getEnergy"), 0)

@@ -263,6 +263,7 @@ function M.mergePower(nodesById)
         turbine = {
             connected = false, count = 0, formed = false,
             productionJ = 0, maxProductionJ = 0, flowRate = 0, maxFlowRate = 0,
+            lastSteamInputRate = 0,
             steamAmount = 0, steamCap = 0, steamPct = 0,
             energyJ = 0, maxEnergyJ = 0, energyPct = 0, dumpMode = M.DUMP_MODE.IDLE,
         },
@@ -295,6 +296,7 @@ function M.mergePower(nodesById)
                 out.turbine.maxProductionJ = out.turbine.maxProductionJ + (t.maxProductionJ or 0)
                 out.turbine.flowRate = out.turbine.flowRate + (t.flowRate or 0)
                 out.turbine.maxFlowRate = out.turbine.maxFlowRate + (t.maxFlowRate or 0)
+                out.turbine.lastSteamInputRate = out.turbine.lastSteamInputRate + (t.lastSteamInputRate or 0)
                 out.turbine.steamAmount = out.turbine.steamAmount + (t.steamAmount or 0)
                 out.turbine.steamCap = out.turbine.steamCap + (t.steamCap or 0)
                 out.turbine.energyJ = out.turbine.energyJ + (t.energyJ or 0)

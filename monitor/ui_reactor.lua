@@ -67,10 +67,16 @@ function M.render(win, state, hitboxes, nowMs)
         r.formed and colors.lime or colors.red, colors.black)
 
     -- Rows 5-7: Core telemetry
+    local p = state.power
+    local steamRate = (p and p.turbine) and (p.turbine.lastSteamInputRate or p.turbine.flowRate or 0) or 0
     UI.writeAt(win, 2, 5, UI.fit("Plasma: " .. Fmt.temp(r.plasmaTemp), 19), colors.cyan, colors.black)
     UI.writeAt(win, 21, 5, UI.fit("Case: " .. Fmt.temp(r.caseTemp), w - 21), colors.orange, colors.black)
 
-    UI.writeAt(win, 2, 6, UI.fit("Gen: " .. Fmt.joulesRateAsFE(r.productionJ), 19), colors.lime, colors.black)
+    if r.activeCooled or steamRate > 0 then
+        UI.writeAt(win, 2, 6, UI.fit("Stm: " .. Fmt.mbRate(steamRate), 19), colors.white, colors.black)
+    else
+        UI.writeAt(win, 2, 6, UI.fit("Gen: " .. Fmt.joulesRateAsFE(r.productionJ), 19), colors.lime, colors.black)
+    end
     UI.writeAt(win, 21, 6, UI.fit("Rate: " .. tostring(r.injectionRate or 0) .. " mB/t", w - 21), colors.white, colors.black)
 
     UI.writeAt(win, 2, 7, "Hohlraum:", colors.lightGray, colors.black)
@@ -139,7 +145,10 @@ function M.render(win, state, hitboxes, nowMs)
     UI.writeAt(win, 2, 21, UI.fit("Trit: " .. Fmt.mb(r.tritiumAmount or 0), 17), colors.lime, colors.black)
     HMIBase.drawBar(win, 19, 21, barW, tRatio, colors.lime, colors.gray)
 
-    if (r.dtFuelAmount or 0) > 0 then
+    if r.waterCap and r.waterCap > 0 then
+        UI.writeAt(win, 2, 22, UI.fit(string.format("H2O:%s STM:%s",
+            Fmt.pct(r.waterPct or 0, 0), Fmt.pct(r.steamPct or 0, 0)), w - 2), colors.lightBlue, colors.black)
+    elseif (r.dtFuelAmount or 0) > 0 then
         local dtRatio = (r.dtFuelCap and r.dtFuelCap > 0) and (r.dtFuelAmount / r.dtFuelCap) or 0
         UI.writeAt(win, 2, 22, UI.fit("D-T:  " .. Fmt.mb(r.dtFuelAmount), 17), colors.purple, colors.black)
         HMIBase.drawBar(win, 19, 22, barW, dtRatio, colors.purple, colors.gray)

@@ -19,7 +19,7 @@ Every computer needs a **Wireless or Ender Modem** (or a shared Wired Modem netw
 | **`reactor_plc`** | • **Fusion Reactor Logic Adapter**<br>• *(Optional)* `redstone_relay` for physical E-STOP fuel cut | Attach to the **Logic Adapter** (not the Controller or Frame). |
 | **`laser_plc`** | • **Final (3rd) Laser Amplifier** | Connect **only the last Laser Amplifier** that fires into the reactor (monitors charge until **≥ 400 MFE** and pulses the beam). |
 | **`laser_cubes_plc`** | • **Energy Cubes** feeding your 9 Laser Emitters | Auto-discovers all `*EnergyCube` blocks on its cable. Holds them OFF until you press **PREP LASER**, and auto-stops them at 400 MFE. |
-| **`facility_rtu`** *(1 or more!)* | • **Boiler Valve** (Thermoelectric Boiler)<br>• **Turbine Valve(s)** (Industrial Turbine)<br>• **Induction Port** (Induction Matrix)<br>• **Chemical Tanks** (Deuterium & Tritium)<br>• **Electrolytic Separators** (Deuterium prod)<br>• **Solar Neutron Activators** (Tritium prod) | **Deploy as many `facility_rtu` computers as you need** across different locations (e.g., one at Power, one at Deuterium/Tanks, one at your remote Solar Neutron Activators). Each auto-discovers its attached blocks and the Control Center automatically merges all of them! |
+| **`facility_rtu`** *(1 or more!)* | • **Turbine Valve(s)** (Industrial Turbine)<br>• **Induction Port** (Induction Matrix)<br>• **Chemical Tanks** (Deuterium & Tritium)<br>• **Electrolytic Separators** (Deuterium prod)<br>• **Solar Neutron Activators** (Tritium prod)<br>• *(Optional)* **Boiler Valve** (if using a Boiler) | **Deploy as many `facility_rtu` computers as you need** across different locations (e.g., one at Power, one at Deuterium/Tanks, one at your remote Solar Neutron Activators). Each auto-discovers its attached blocks and the Control Center automatically merges all of them! |
 
 > **Wired Modem Reminder:** Right-click every wired modem on a block until its **red ring lights up** so the computer can see it.
 
@@ -30,7 +30,7 @@ Each Control Center computer only needs a **Wireless/Ender Modem** and its **Adv
 | Computer / Role | Monitor Size | Purpose |
 | :--- | :--- | :--- |
 | **`ui_reactor`** | **`2x2`** | Start/Stop, **PREP LASER → START REACTOR**, Injection Rate (`-10/-2/+2/+10`), `MANUAL`/`AUTO` mode, temps & core fuel buffers. |
-| **`ui_power`** | **`3x1` horizontal** | Left-to-right power flow: **Boiler → Turbine** (with Dump Mode buttons) **→ Induction Matrix** (charge %, net FE/t, ETA). |
+| **`ui_power`** | **`3x1` horizontal** | Left-to-right power flow: **Reactor Steam** *(or Boiler if connected)* **→ Turbine** (with Dump Mode buttons) **→ Induction Matrix** (charge %, net FE/t, ETA). |
 | **`ui_fuel`** | **`3x1` horizontal** | **Deuterium** storage + Electrolytic Separators on the left; **Tritium** storage + Solar Neutron Activators + runtime ETA on the right. |
 | **`ui_overview`** | **`2x2`** | Facility-wide KPIs, 12-tile **SCADA Annunciator Panel**, global mode toggle, and 2-tap guarded **MASTER E-STOP**. |
 

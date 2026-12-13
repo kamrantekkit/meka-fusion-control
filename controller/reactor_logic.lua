@@ -258,6 +258,13 @@ function M.new(opts)
             if power.boiler.steamPct ~= nil and power.boiler.steamPct >= self.cfg.boilerSteamWarnPct then
                 raise(Protocol.ALARM.BOILER_STEAM_FULL, Protocol.SEVERITY.WARN)
             end
+        elseif reactor.activeCooled then
+            if reactor.waterPct ~= nil and reactor.waterPct < self.cfg.boilerWaterWarnPct then
+                raise(Protocol.ALARM.BOILER_WATER_LOW, Protocol.SEVERITY.WARN)
+            end
+            if reactor.steamPct ~= nil and reactor.steamPct >= self.cfg.boilerSteamWarnPct then
+                raise(Protocol.ALARM.BOILER_STEAM_FULL, Protocol.SEVERITY.WARN)
+            end
         end
 
         if power.turbine and power.turbine.formed and power.turbine.maxFlowRate and power.turbine.maxFlowRate > 0 then

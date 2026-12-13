@@ -14,17 +14,22 @@ local M = {
 function M.render(win, state, hitboxes, nowMs)
     local w, h = win.getSize()
     local p = state.power
+    local r = state.reactor
     local pAlive = state.watchdog:isAlive(Protocol.SUBSYSTEM.POWER, nowMs)
+    local hasBoiler = p and p.boiler and p.boiler.connected == true
 
     local sev = "OK"
     if not pAlive or not p then
         sev = "CRITICAL"
-    elseif p.boiler and p.boiler.formed and ((p.boiler.waterPct or 1) < 0.25 or (p.boiler.steamPct or 0) >= 0.90) then
+    elseif hasBoiler and p.boiler.formed and ((p.boiler.waterPct or 1) < 0.25 or (p.boiler.steamPct or 0) >= 0.90) then
+        sev = "WARN"
+    elseif (not hasBoiler) and r and r.activeCooled and ((r.waterPct or 1) < 0.25 or (r.steamPct or 0) >= 0.90) then
         sev = "WARN"
     end
 
     local genText = (p and p.turbine) and Fmt.joulesRateAsFE(p.turbine.productionJ) or "--"
-    UI.drawHeader(win, "POWER: BOILER -> TURBINE -> MATRIX", sev, genText)
+    local title = hasBoiler and "POWER: BOILER -> TURBINE -> MATRIX" or "POWER: REACTOR -> TURBINE -> MATRIX"
+    UI.drawHeader(win, title, sev, genText)
 
     if not p or not pAlive then
         UI.writeAt(win, 2, 4, "WAITING FOR FACILITY RTU (POWER)...", colors.yellow, colors.black)
@@ -41,21 +46,38 @@ function M.render(win, state, hitboxes, nowMs)
     UI.drawVLine(win, c1, 2, h - 1, "|", colors.gray, colors.black)
     UI.drawVLine(win, c2, 2, h - 1, "|", colors.gray, colors.black)
 
-    -- Column 1: THERMOELECTRIC BOILER
-    local b = p.boiler or {}
-    UI.writeAt(win, 2, 2, UI.fit("BOILER " .. (b.formed and "[OK]" or "[OFF]"), bW),
-        b.formed and colors.orange or colors.red, colors.black)
-    UI.writeAt(win, 2, 3, UI.fit("T:" .. Fmt.temp(b.temp or 0), bW), colors.white, colors.black)
-    UI.writeAt(win, 2, 4, UI.fit("B:" .. Fmt.mbRate(b.boilRate or 0), bW), colors.cyan, colors.black)
-    UI.writeAt(win, 2, 5, UI.fit("H2O " .. Fmt.pct(b.waterPct or 0, 0), bW), colors.lightBlue, colors.black)
-    HMIBase.drawBar(win, 2, 6, bW, b.waterPct or 0,
-        (b.waterPct or 0) < 0.25 and colors.red or colors.blue, colors.gray)
-    UI.writeAt(win, 2, 7, UI.fit("STM " .. Fmt.pct(b.steamPct or 0, 0), bW), colors.lightGray, colors.black)
-    HMIBase.drawBar(win, 2, 8, bW, b.steamPct or 0,
-        (b.steamPct or 0) >= 0.90 and colors.orange or colors.white, colors.gray)
+    -- Column 1: THERMOELECTRIC BOILER (if present) OR DIRECT WATER-COOLED REACTOR STEAM
+    local t = p.turbine or {}
+    if hasBoiler then
+        local b = p.boiler or {}
+        UI.writeAt(win, 2, 2, UI.fit("BOILER " .. (b.formed and "[OK]" or "[OFF]"), bW),
+            b.formed and colors.orange or colors.red, colors.black)
+        UI.writeAt(win, 2, 3, UI.fit("T:" .. Fmt.temp(b.temp or 0), bW), colors.white, colors.black)
+        UI.writeAt(win, 2, 4, UI.fit("B:" .. Fmt.mbRate(b.boilRate or 0), bW), colors.cyan, colors.black)
+        UI.writeAt(win, 2, 5, UI.fit("H2O " .. Fmt.pct(b.waterPct or 0, 0), bW), colors.lightBlue, colors.black)
+        HMIBase.drawBar(win, 2, 6, bW, b.waterPct or 0,
+            (b.waterPct or 0) < 0.25 and colors.red or colors.blue, colors.gray)
+        UI.writeAt(win, 2, 7, UI.fit("STM " .. Fmt.pct(b.steamPct or 0, 0), bW), colors.lightGray, colors.black)
+        HMIBase.drawBar(win, 2, 8, bW, b.steamPct or 0,
+            (b.steamPct or 0) >= 0.90 and colors.orange or colors.white, colors.gray)
+    else
+        local steamRate = t.lastSteamInputRate or t.flowRate or 0
+        local rFormed = r and r.formed
+        local wPct = (r and r.waterPct) or 0
+        local sPct = (r and r.steamPct) or 0
+        UI.writeAt(win, 2, 2, UI.fit("REACTOR " .. (r and r.ignited and "[ON]" or "[OFF]"), bW),
+            (r and r.ignited) and colors.lime or (rFormed and colors.yellow or colors.red), colors.black)
+        UI.writeAt(win, 2, 3, UI.fit("S:" .. Fmt.mbRate(steamRate), bW), colors.white, colors.black)
+        UI.writeAt(win, 2, 4, UI.fit("Inj:" .. tostring(r and r.injectionRate or 0) .. " mB/t", bW), colors.cyan, colors.black)
+        UI.writeAt(win, 2, 5, UI.fit("H2O " .. Fmt.pct(wPct, 0), bW), colors.lightBlue, colors.black)
+        HMIBase.drawBar(win, 2, 6, bW, wPct,
+            wPct < 0.25 and colors.red or colors.blue, colors.gray)
+        UI.writeAt(win, 2, 7, UI.fit("STM " .. Fmt.pct(sPct, 0), bW), colors.lightGray, colors.black)
+        HMIBase.drawBar(win, 2, 8, bW, sPct,
+            sPct >= 0.90 and colors.orange or colors.white, colors.gray)
+    end
 
     -- Column 2: INDUSTRIAL TURBINE
-    local t = p.turbine or {}
     local tx = c1 + 2
     UI.writeAt(win, tx, 2, UI.fit(string.format("TURBINE (x%d)", t.count or 0), tW),
         t.formed and colors.lime or colors.red, colors.black)

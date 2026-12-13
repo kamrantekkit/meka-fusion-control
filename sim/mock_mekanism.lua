@@ -61,6 +61,7 @@ function M.newFusionReactor(opts)
             if s.steamCapacity == 0 then return 0 / 0 end
             return 0
         end,
+        isActiveCooledLogic = function() return s.waterCapacity > 0 end,
     }
 end
 
@@ -149,6 +150,7 @@ function M.newTurbine(opts)
         getMaxProduction = function() return s.maxProduction end,
         getFlowRate = function() return s.flowRate end,
         getMaxFlowRate = function() return s.maxFlowRate end,
+        getLastSteamInputRate = function() return s.flowRate end,
         getSteam = function() return { name = "mekanism:steam", amount = s.steamAmount } end,
         getSteamCapacity = function() return s.steamCap end,
         getSteamFilledPercentage = function() return s.steamAmount / s.steamCap end,

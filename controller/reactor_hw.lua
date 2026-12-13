@@ -91,6 +91,7 @@ function M.new(cfg, periphApi)
             connected = self.reactor ~= nil,
             formed = false,
             ignited = false,
+            activeCooled = false,
             plasmaTemp = 0,
             caseTemp = 0,
             ignitionTemp = 100000000,
@@ -128,13 +129,18 @@ function M.new(cfg, periphApi)
             else
                 data.formed = formed == true
                 data.ignited = safeCall(self.reactor, "isIgnited") == true
+                data.waterCap = safeNum(safeCall(self.reactor, "getWaterCapacity"), 0)
+                data.steamCap = safeNum(safeCall(self.reactor, "getSteamCapacity"), 0)
+                local logicActive = safeCall(self.reactor, "isActiveCooledLogic") == true
+                data.activeCooled = logicActive or (data.waterCap > 0) or (data.steamCap > 0)
+
                 data.plasmaTemp = safeNum(safeCall(self.reactor, "getPlasmaTemperature"), 0)
                 data.caseTemp = safeNum(safeCall(self.reactor, "getCaseTemperature"), 0)
-                data.ignitionTemp = safeNum(safeCall(self.reactor, "getIgnitionTemperature", false), 100000000)
+                data.ignitionTemp = safeNum(safeCall(self.reactor, "getIgnitionTemperature", data.activeCooled), 100000000)
                 data.injectionRate = safeNum(safeCall(self.reactor, "getInjectionRate"), 0)
-                data.minInjectionRate = safeNum(safeCall(self.reactor, "getMinInjectionRate", false), 2)
+                data.minInjectionRate = safeNum(safeCall(self.reactor, "getMinInjectionRate", data.activeCooled), 2)
                 data.productionJ = safeNum(safeCall(self.reactor, "getProductionRate"), 0)
-                data.passiveGenJ = safeNum(safeCall(self.reactor, "getPassiveGeneration", false), 0)
+                data.passiveGenJ = safeNum(safeCall(self.reactor, "getPassiveGeneration", data.activeCooled), 0)
 
                 local hohl = safeCall(self.reactor, "getHohlraum")
                 if type(hohl) == "table" then
@@ -149,13 +155,11 @@ function M.new(cfg, periphApi)
                 data.dtFuelAmount = chemAmount(safeCall(self.reactor, "getDTFuel"))
                 data.dtFuelCap = safeNum(safeCall(self.reactor, "getDTFuelCapacity"), 1000)
 
-                -- Guard air-cooled / boiler-coupled reactors where waterCap/steamCap == 0 (avoids NaN)
-                data.waterCap = safeNum(safeCall(self.reactor, "getWaterCapacity"), 0)
+                -- Guard air-cooled reactors where waterCap/steamCap == 0 (avoids NaN)
                 if data.waterCap > 0 then
                     data.waterAmount = chemAmount(safeCall(self.reactor, "getWater"))
                     data.waterPct = data.waterAmount / data.waterCap
                 end
-                data.steamCap = safeNum(safeCall(self.reactor, "getSteamCapacity"), 0)
                 if data.steamCap > 0 then
                     data.steamAmount = chemAmount(safeCall(self.reactor, "getSteam"))
                     data.steamPct = data.steamAmount / data.steamCap
