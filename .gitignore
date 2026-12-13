@@ -1,0 +1,16 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/*.log
+
+# Local secrets / overrides / runtime logs
+*.local.json
+.net_secret.json
+config.local.lua
+logs/
+probe_dump*.json
+
+# CraftOS-PC local save/temp state
+.craftos/
+sim/out/

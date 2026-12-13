@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "roles": {
+    "probe": {
+      "description": "Stage 0 hardware & peripheral discovery probe",
+      "files": [
+        { "src": "tools/probe.lua", "dst": "probe.lua" }
+      ]
+    },
+    "controller": {
+      "description": "Hardware controller & safety interlock node",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "controller/startup.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+      ]
+    },
+    "monitor": {
+      "description": "Central C2 / telemetry touchscreen monitor node",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "common/ui_util.lua", "dst": "common/ui_util.lua" },
+        { "src": "monitor/startup.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+      ]
+    }
+  }
+}
