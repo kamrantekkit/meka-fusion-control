@@ -38,15 +38,19 @@ Each Control Center computer only needs a **Wireless/Ender Modem** and its **Adv
 
 ## In-Game Installation
 
-1. Push this repo to GitHub (and optionally set `DEFAULT_REPO` in `tools/install.lua`).
-2. On each of the 8 computers, run:
-   ```sh
-   wget run https://raw.githubusercontent.com/<USER>/<REPO>/main/tools/install.lua <role> --repo <USER>/<REPO> --key <your_secret>
-   reboot
-   ```
-   Replace `<role>` with one of:
-   `reactor_plc`, `laser_plc`, `laser_cubes_plc`, `facility_rtu`, `ui_reactor`, `ui_power`, `ui_fuel`, `ui_overview` (or `probe` for diagnostics).
-3. After first install, run `update` on any computer to pull the latest version.
+Run this single command on **any** of your computers to open the interactive **Terminal GUI Installer**:
+
+```sh
+wget run https://raw.githubusercontent.com/kamrantekkit/meka-fusion-control/master/tools/install.lua
+```
+
+- Use **Up/Down + Enter** (or mouse click) to select the computer's role (`reactor_plc`, `laser_plc`, `laser_cubes_plc`, `facility_rtu`, `ui_reactor`, `ui_power`, `ui_fuel`, `ui_overview`, or `probe`).
+- Press **`[S]`** in the installer to set, change, or clear the shared network secret (`.net_secret.json`) — use the **same secret** on all computers!
+- After first install:
+  - Run **`update`** to pull the latest files for that computer's role.
+  - Run **`update --gui`** to reopen the GUI anytime to switch roles or change the network secret.
+
+*(Prefer non-interactive CLI? Pass the role directly: `wget run .../tools/install.lua reactor_plc --key mysecret`)*
 
 ---
 

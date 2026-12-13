@@ -548,4 +548,9 @@ assertTrue(mergedPower.boiler.formed and mergedPower.matrix.formed and mergedPow
 assertEq(mergedPower.turbine.count, 2, "Merged turbine count")
 assertEq(mergedPower.turbine.dumpMode, Protocol.DUMP_MODE.DUMPING_EXCESS, "Merged turbine dump mode")
 
+-- 16. Verify tools/install.lua compiles cleanly under Lua 5.2
+local installPath = fs.exists("/repo/tools/install.lua") and "/repo/tools/install.lua" or "tools/install.lua"
+local fn, loadErr = loadfile(installPath)
+assertTrue(fn ~= nil, "tools/install.lua syntax check failed: " .. tostring(loadErr))
+
 print(string.format("ALL STAGE 1 + 2 + 3 TESTS PASSED! (%d assertions)", passed))
