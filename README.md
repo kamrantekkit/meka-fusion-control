@@ -1,34 +1,67 @@
-# {{PROJECT_NAME}} (CC: Tweaked 1.21)
+# meka-fusion-control (CC: Tweaked 1.21)
 
-Reusable multi-computer **CC: Tweaked (Minecraft 1.21)** project template featuring:
+A SCADA-Lite operational control and monitoring system for a **Mekanism Fusion Reactor** facility in **Minecraft 1.21** (**CC: Tweaked** + **Mekanism** + **Mekanism Generators**).
 
-- **Shared `common/` Core:** Versioned protocol skeleton, JSON config with recursive default merging, `rednet` networking with heartbeat `Watchdog` + pure Lua 5.2 keyed packet signing & replay protection, and dark-mode C2/industrial UI helpers (`ui_util.lua`).
-- **GitHub Fleet Installer (`tools/install.lua` + `manifest.json`):** One-command per-role install, auto-`startup.lua`, masked `.net_secret.json` network password prompt, and self-updating `update` command.
-- **Stage 0 Hardware Probe (`tools/probe.lua`):** Scans local + wired-modem peripherals (including Mekanism, Create, Advanced Peripherals, and inventories) and dumps exact methods & read-only samples to `probe_dump.json`.
-- **CraftOS-PC Headless Test Harness (`sim/` + `tools/test.ps1`):** Local Lua 5.2 unit/integration testing and mock monitor rendering without launching Minecraft.
+- **4 Field Computers:** Separate hardware control for the Reactor, final Laser Amplifier, Laser Energy Cubes, and Facility Power/Fuel machinery.
+- **4 Control Center Consoles:** Touchscreen HMIs for Reactor Management (`2x2`), Power Management (`3x1` horizontal), Fuel Production (`3x1` horizontal), and Overall C2 Status (`2x2`).
+- **Automated Ignition Prep:** Dedicated Energy Cube PREP flow charges the final Laser Amplifier to **400 MFE (`1 GJ`)**, automatically stops charging, and reveals the **START REACTOR** button.
 
 ---
 
-## Starting a New Project From This Template
+## What Needs to Be Connected to What
 
-1. Copy this folder (or click **"Use this template"** on GitHub).
-2. Update `DEFAULT_REPO` and `DEFAULT_BRANCH` in `tools/install.lua`.
-3. Update `PROTOCOL` in `common/protocol.lua` (e.g., `"mek_fusion_v1"`).
-4. Fill in `AGENTS.md`, `docs/PLAN.md`, and `docs/CONTEXT.md` for your project.
-5. Push to GitHub and run the Stage 0 probe in-game:
+Every computer needs a **Wireless or Ender Modem** (or a shared Wired Modem network) to talk to the rest of the system over Rednet (`mek_fusion_v1`). Use the **same network password** on all 8 computers.
+
+### Field Computers (4)
+
+| Computer / Role | Connect via Wired Modem (or place adjacent) | Notes |
+| :--- | :--- | :--- |
+| **`reactor_plc`** | • **Fusion Reactor Logic Adapter**<br>• *(Optional)* `redstone_relay` for physical E-STOP fuel cut | Attach to the **Logic Adapter** (not the Controller or Frame). |
+| **`laser_plc`** | • **Final (3rd) Laser Amplifier** | Connect **only the last Laser Amplifier** that fires into the reactor (monitors charge until **≥ 400 MFE** and pulses the beam). |
+| **`laser_cubes_plc`** | • **Energy Cubes** feeding your 9 Laser Emitters | Auto-discovers all `*EnergyCube` blocks on its cable. Holds them OFF until you press **PREP LASER**, and auto-stops them at 400 MFE. |
+| **`facility_rtu`** | • **Boiler Valve** (Thermoelectric Boiler)<br>• **Turbine Valve(s)** (Industrial Turbine)<br>• **Induction Port** (Induction Matrix)<br>• **Chemical Tanks** (Deuterium & Tritium)<br>• **Electrolytic Separators** (Deuterium prod)<br>• **Solar Neutron Activators** (Tritium prod) | Auto-discovers all blocks on its wired cable. *(If Power and Fuel are far apart, you can run two `facility_rtu` computers and disable `enableFuel` / `enablePower` in `facility_rtu.json`.)* |
+
+> **Wired Modem Reminder:** Right-click every wired modem on a block until its **red ring lights up** so the computer can see it.
+
+### Control Center Computers (4)
+
+Each Control Center computer only needs a **Wireless/Ender Modem** and its **Advanced Monitor** attached:
+
+| Computer / Role | Monitor Size | Purpose |
+| :--- | :--- | :--- |
+| **`ui_reactor`** | **`2x2`** | Start/Stop, **PREP LASER → START REACTOR**, Injection Rate (`-10/-2/+2/+10`), `MANUAL`/`AUTO` mode, temps & core fuel buffers. |
+| **`ui_power`** | **`3x1` horizontal** | Left-to-right power flow: **Boiler → Turbine** (with Dump Mode buttons) **→ Induction Matrix** (charge %, net FE/t, ETA). |
+| **`ui_fuel`** | **`3x1` horizontal** | **Deuterium** storage + Electrolytic Separators on the left; **Tritium** storage + Solar Neutron Activators + runtime ETA on the right. |
+| **`ui_overview`** | **`2x2`** | Facility-wide KPIs, 12-tile **SCADA Annunciator Panel**, global mode toggle, and 2-tap guarded **MASTER E-STOP**. |
+
+---
+
+## In-Game Installation
+
+1. Push this repo to GitHub (and optionally set `DEFAULT_REPO` in `tools/install.lua`).
+2. On each of the 8 computers, run:
    ```sh
-   wget run https://raw.githubusercontent.com/<USER>/<REPO>/main/tools/install.lua probe
-   probe
+   wget run https://raw.githubusercontent.com/<USER>/<REPO>/main/tools/install.lua <role> --repo <USER>/<REPO> --key <your_secret>
+   reboot
    ```
-6. Run local tests anytime in CraftOS-PC:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File ".\tools\test.ps1"
-   ```
+   Replace `<role>` with one of:
+   `reactor_plc`, `laser_plc`, `laser_cubes_plc`, `facility_rtu`, `ui_reactor`, `ui_power`, `ui_fuel`, `ui_overview` (or `probe` for diagnostics).
+3. After first install, run `update` on any computer to pull the latest version.
 
-## Installing Roles In-Game
+---
 
-```sh
-wget run https://raw.githubusercontent.com/<USER>/<REPO>/main/tools/install.lua <role>
+## Quick Operating Flow
+
+1. Load a filled **Hohlraum** into the Fusion Reactor.
+2. On **`ui_reactor`**, tap **`[ PREP LASER ]`** — `laser_cubes_plc` turns the Energy Cubes ON to charge the 9 emitters → final Laser Amplifier.
+3. Once the final amplifier reaches **400 MFE**, `laser_cubes_plc` automatically turns the Energy Cubes OFF and **`[ START REACTOR ]`** appears on `ui_reactor`.
+4. Tap **`[ START REACTOR ]`** — `reactor_plc` sets startup injection rate (`2 mB/t`), commands `laser_plc` to fire the beam, and verifies ignition.
+
+---
+
+## Local Testing (CraftOS-PC)
+
+Run the full automated unit & UI test suite locally:
+```powershell
+powershell -ExecutionPolicy Bypass -File ".\tools\test.ps1"
 ```
-
-Starter roles in `manifest.json`: `probe`, `controller`, `monitor`. After first install, run `update` on any computer to pull the latest version.
